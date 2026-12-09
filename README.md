@@ -1,0 +1,12 @@
+# 🐢 Toán 4 Adventure — Hành trình đại dương
+
+Trò chơi luyện Toán lớp 4 (theo nhóm kiến thức sách Kết nối tri thức): cùng Rùa Tí bơi qua 13 vùng biển, mở rương kho báu bằng cách giải toán và sưu tầm 13 viên ngọc tri thức.
+
+**Chơi ngay:** https://remcuatuongvi-crypto.github.io/toan4-adventure/
+
+- Câu hỏi tự sinh ngẫu nhiên, có gợi ý, hình minh hoạ (góc, đồng hồ, phân số, biểu đồ).
+- Thưởng nhiều hơn khi đúng ngay lần đầu; dạng bài làm sai sẽ được ôn lại.
+- Phụ huynh đặt giới hạn phút học mỗi ngày và xem tiến độ ở tab «Tiến độ».
+- Không cần cài đặt, không thu thập dữ liệu: tiến độ chỉ lưu trên trình duyệt của máy đang chơi.
+
+Ứng dụng luyện tập độc lập, không phải sản phẩm chính thức của NXB Giáo dục. Nội dung câu hỏi tự tạo theo nhóm kiến thức.
