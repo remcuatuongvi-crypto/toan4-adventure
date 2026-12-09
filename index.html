@@ -52,7 +52,7 @@ table{width:100%;border-collapse:collapse}td,th{padding:10px;text-align:left;bor
 <p id="feedback" aria-live="polite"></p><button id="hint">💡 Gợi ý</button> <button id="next" class="primary hide">Tiếp tục →</button></div>
 </article></section>
 <section id="mastery" class="panel hide"><h2>⭐ Bảng thành thạo</h2><p id="masterySum"></p><div id="masteryList" class="grid"></div></section>
-<section id="shop" class="panel hide"><h2>🎨 Trang phục Rùa Tí</h2><p><small>Chỉ dùng ngọc 💎 kiếm được từ học tập, không mua bằng tiền thật. Chọn thử thách khó và đúng ngay lần đầu được nhiều ngọc hơn!</small></p><div id="skins" class="controls" style="justify-content:flex-start"></div>
+<section id="shop" class="panel hide"><h2>🎨 Trang phục Rùa Tí</h2><p><small>Chỉ dùng ngọc 💎 kiếm được từ học tập, không mua bằng tiền thật. Đúng ngay lần đầu, vượt câu khó và mở Rương vàng được nhiều ngọc hơn!</small></p><div id="skins" class="controls" style="justify-content:flex-start"></div>
 <h2>🎀 Phụ kiện</h2><div id="accs" class="controls" style="justify-content:flex-start"></div>
 <h2>🔮 Ngọc tri thức</h2><div id="pearlCards" class="grid"></div>
 <h2>🏅 Huy hiệu bậc thầy</h2><p><small>Mỗi chủ đề: luyện từ 10 câu trở lên và đúng ngay lần đầu từ 80% trở lên.</small></p><div id="badges" class="grid"></div></section>
@@ -204,10 +204,10 @@ const date=()=>iso(new Date());
 const COLORS=['#8bd67c','#e6a5f4','#ffd06c','#79d9ff','#ff8fb1'];
 const SKINS=[{n:'Rùa xanh',c:0},{n:'Rùa tím',c:20},{n:'Rùa vàng',c:20},{n:'Rùa biển',c:20},{n:'Rùa san hô',c:40,pearls:5}];
 const ACCS=[{e:'🎀',n:'Nơ hồng',c:25,x:12,y:-20},{e:'🕶️',n:'Kính râm',c:35,x:26,y:-7},{e:'🎩',n:'Mũ phép',c:50,x:22,y:-24},{e:'👑',n:'Vương miện',c:60,pearls:3,x:22,y:-24},{e:'🌟',n:'Ngôi sao may mắn',c:100,pearls:8,x:-6,y:-34}];
-const initial=()=>({xp:0,gem:0,limit:20,day:date(),seconds:0,days:{},stats:names.map(()=>({attempt:0,first:0,clear:0})),skin:0,owned:[0],acc:[],wear:-1,pearls:names.map(()=>false),badges:[],combo:0,best:0,qcount:0,review:[],missions:{},cur:0,stageOf:names.map(()=>0),starsW:names.map(()=>0),missOf:names.map(()=>0),hpOf:names.map(()=>3),mastery:{}});
+const initial=()=>({xp:0,gem:0,limit:20,day:date(),seconds:0,days:{},stats:names.map(()=>({attempt:0,first:0,clear:0})),skin:0,owned:[0],acc:[],wear:-1,pearls:names.map(()=>false),badges:[],combo:0,best:0,qcount:0,review:[],missions:{},cur:0,stageOf:names.map(()=>0),starsW:names.map(()=>0),missOf:names.map(()=>0),hpOf:names.map(()=>3),adjOf:names.map(()=>({shift:0,ok:0,bad:0})),mastery:{}});
 function fix(d){
   const st=Object.assign(initial(),d||{});
-  for(const f of ['stats','pearls','stageOf','starsW','missOf','hpOf'])if(!Array.isArray(st[f])||st[f].length!==13)st[f]=initial()[f];
+  for(const f of ['stats','pearls','stageOf','starsW','missOf','hpOf','adjOf'])if(!Array.isArray(st[f])||st[f].length!==13)st[f]=initial()[f];
   if(!st.mastery||typeof st.mastery!=='object')st.mastery={};
   return st}
 // Dữ liệu cũ (bản một người chơi v2/v3) — chỉ dùng để chuyển sang người chơi đầu tiên
@@ -243,7 +243,7 @@ function pickDang(k,L,avoid){
   return pick(Math.random()<.7?weak:cand)}
 
 // ---------- Trạng thái chơi ----------
-let world=0,stage=0,pos={x:80,y:185},target={x:600,y:185},question=null,pendingPick=false,plan=[0],lastV=0,lastK=-1,usedTopics=new Set(),wrong=0,hinted=false,solved=false,useInput=false,view='play',sound=false,tick=0,parts=[],bossShake=0;
+let world=0,stage=0,pos={x:80,y:185},target={x:600,y:185},question=null,pendingPick=false,gold=null,goldUsed=false,plan=[0],lastV=0,lastK=-1,usedTopics=new Set(),wrong=0,hinted=false,solved=false,useInput=false,view='play',sound=false,tick=0,parts=[],bossShake=0;
 const ctx=$('sea').getContext('2d');
 // Chọn chủ đề cho câu tới: ưu tiên chủ đề chưa ra trong lượt này và có câu đúng mức L
 const chooseTopic=L=>{const c=plan.filter(t=>DANG[t].some(x=>x[2]===L)),f=c.filter(t=>!usedTopics.has(t)),f2=plan.filter(t=>!usedTopics.has(t));return f[0]??(f2[0]??(c[0]??plan[0]))};
@@ -273,39 +273,39 @@ function placeBoss(){target={x:650,y:175};if(Math.hypot(target.x-pos.x,target.y-
 const bossMsg=()=>`⚔️ Boss «${BOSS[world][1]}» ${BOSS[world][0]} đã xuất hiện! Bơi tới và hạ đủ 3 tim của nó bằng 3 câu khó.`;
 function start(i){
   world=i;if(s.stageOf[i]>=6)s.stageOf[i]=0;stage=s.stageOf[i];
-  if(stage===0){s.missOf[i]=0;s.hpOf[i]=3}
-  s.cur=i;save();plan=OT[i]?shuffle(OT[i].slice()):[i];lastV=0;lastK=-1;usedTopics=new Set();
+  if(stage===0){s.missOf[i]=0;s.hpOf[i]=3;s.adjOf[i]={shift:0,ok:0,bad:0}}
+  s.cur=i;save();plan=OT[i]?shuffle(OT[i].slice()):[i];lastV=0;lastK=-1;usedTopics=new Set();gold=null;goldUsed=false;
   pos={x:80,y:185};question=null;pendingPick=false;$('quiz').classList.add('hide');
   if(stage===5){placeBoss();$('message').textContent=bossMsg()}
   else{placeTarget();$('message').textContent=stage>0?'Tiếp tục hành trình! Bơi đến rương kho báu nhé.':'Bơi đến rương kho báu để giải nhiệm vụ! Mở 5 rương rồi đánh bại Boss cuối vùng.'}
   hud()}
 function limited(){resetDay();if(s.seconds>=s.limit*60){$('message').textContent='Đã hết giờ học hôm nay. Hãy nghỉ ngơi nhé!';return true}return false}
-function move(dx,dy){if(view!=='play'||question||pendingPick||stage>=6||limited())return;pos.x=Math.max(25,Math.min(775,pos.x+dx));pos.y=Math.max(30,Math.min(340,pos.y+dy));if(Math.hypot(pos.x-target.x,pos.y-target.y)<60)openQuiz()}
+function move(dx,dy){if(view!=='play'||question||stage>=6||limited())return;pos.x=Math.max(25,Math.min(775,pos.x+dx));pos.y=Math.max(30,Math.min(340,pos.y+dy));
+  if(gold&&Math.hypot(pos.x-gold.x,pos.y-gold.y)<55){openGold();return}
+  if(Math.hypot(pos.x-target.x,pos.y-target.y)<60)openQuiz()}
 
 // ---------- Câu hỏi ----------
 function openPanel(){
   $('quiz').classList.remove('hide');drawFig(null);
   ['answers','inputBox','levelPick','next','hint'].forEach(x=>$(x).classList.add('hide'));$('answers').replaceChildren();
   $('quiz').scrollIntoView({block:'nearest',behavior:'smooth'})}
-function suggest(){let L=stage<2?1:stage<4?2:3;const t=s.stats[world];if(t.attempt>=4&&t.first/t.attempt<.5)L=Math.max(1,L-1);return L}
+// Bậc thang: rương 1–2 Dễ, 3–4 Vừa, 5 Khó; co giãn ±1 nấc theo phong độ trong lượt
+const LADDER=[1,1,2,2,3];
+const adj=()=>s.adjOf[world];
+function ladderLevel(){
+  const avail=levelsOf();let L=Math.max(1,Math.min(3,LADDER[stage]+adj().shift));
+  if(!avail.includes(L))L=avail.reduce((b,x)=>Math.abs(x-L)<Math.abs(b-L)?x:b,avail[0]);
+  return L}
 function openQuiz(){
-  if(question||pendingPick||stage>=6||limited())return;
+  if(question||stage>=6||limited())return;
   if(stage===5){const hp=s.hpOf[world],h=3-hp;const BL=plan.length>1?3:[3,2,3][h];ask(chooseTopic(BL),BL,0,`⚔️ Boss ${BOSS[world][0]} ${BOSS[world][1]} · ${'❤️'.repeat(hp)}${'🖤'.repeat(h)}`);return}
+  const tag='🔑 Kho báu '+(stage+1)+'/5';
   const ri=s.review.findIndex(x=>x.w===world&&x.due<=s.qcount&&DANG[x.k]);
-  if(ri>=0){const it=s.review.splice(ri,1)[0];ask(it.k,it.L||2,it.v,'🔑 Kho báu '+(stage+1)+'/5 · 🔁 Ôn lại dạng bài con từng vấp');return}
-  showPick()}
-function showPick(){
-  pendingPick=true;const avail=levelsOf();let sug=suggest();
-  if(!avail.includes(sug))sug=avail.reduce((b,L)=>Math.abs(L-sug)<Math.abs(b-sug)?L:b,avail[0]);
-  openPanel();
-  $('qtype').textContent='🔑 Kho báu '+(stage+1)+'/5';
-  $('question').textContent='Con chọn thử thách cho rương này nhé!';
-  $('levelPick').replaceChildren();
-  [1,2,3].forEach(L=>{const ok=avail.includes(L),b=document.createElement('button');
-    b.textContent=`${LV[L].e} ${LV[L].n} · `+(ok?`${LV[L].g} 💎`:'chưa có')+(L===sug?' ⭐':'');if(L===sug)b.className='sug';b.disabled=!ok;
-    b.onclick=()=>{pendingPick=false;ask(chooseTopic(L),L,0,'🔑 Kho báu '+(stage+1)+'/5')};$('levelPick').append(b)});
-  $('levelPick').classList.remove('hide');
-  $('feedback').textContent=`Rùa Tí gợi ý: ${LV[sug].e} ${LV[sug].n} ⭐. Thử thách càng khó, đúng ngay lần đầu càng được nhiều ngọc!`}
+  if(ri>=0){const it=s.review.splice(ri,1)[0];ask(it.k,it.L||2,it.v,tag+' · 🔁 Ôn lại dạng bài con từng vấp');return}
+  const L=ladderLevel();ask(chooseTopic(L),L,0,tag)}
+// Rương vàng: tự nguyện, siêu khó, đúng được 8 💎, sai không mất gì
+function spawnGold(){let g,n=0;do{g={x:R(120,720),y:R(70,300)}}while(n++<50&&(Math.hypot(g.x-pos.x,g.y-pos.y)<140||Math.hypot(g.x-target.x,g.y-target.y)<140));gold=g}
+function openGold(){if(question||!gold||limited())return;ask(chooseTopic(3),3,0,'🌟 Rương vàng · thử thách siêu khó');question.gold=true;$('feedback').textContent+=' Đúng được 8 💎, sai cũng không mất gì!'}
 function renderChoices(){$('answers').replaceChildren();question.pool.forEach(a=>{const b=document.createElement('button');b.textContent=fmt(a);b.onclick=()=>answer(a,b);$('answers').append(b)})}
 const hasLevel=(k,L)=>DANG[k].some(x=>x[2]===L);
 const levelsOf=()=>[1,2,3].filter(L=>plan.some(k=>hasLevel(k,L)));
@@ -328,7 +328,7 @@ function answer(a,btn){
   if(String(a)!==String(question.ans)){
     wrong++;sndBad();
     if(btn){btn.classList.add('bad');btn.disabled=true}
-    const pre=stage===5?'Boss né được đòn này! Con thử lại nhé.':'Chưa đúng, con thử lại nhé.';
+    const pre=question.gold?'Rương vàng khó thật! Con dám thử là giỏi rồi, mình làm lại nhé.':stage===5?'Boss né được đòn này! Câu khó mà, con thử lại nhé.':question.L===3?'Câu khó mà! Con dám thử là giỏi rồi, mình làm lại nhé.':'Chưa đúng, con thử lại nhé.';
     if(useInput&&wrong>=3){useInput=false;$('inputBox').classList.add('hide');$('answers').classList.remove('hide');renderChoices();$('feedback').textContent='Rùa Tí đưa ra vài đáp án để con chọn nhé. 💡 '+question.h;return}
     if(useInput){$('ansInput').value='';$('ansInput').focus()}
     $('feedback').textContent=pre+' 💡 '+question.h;return}
@@ -344,9 +344,14 @@ function answer(a,btn){
   const after=stars(qk,qv),dn=dangName(qk,qv);
   if(first&&m.w>0&&!prevFirst)extra.push(`🌟 Lần trước con vấp dạng «${dn}», hôm nay con làm đúng ngay. Con đã tiến bộ rồi đấy!`);
   if(after>before)extra.push(`⭐ Dạng «${dn}» lên ${starTxt(after)}!`);
-  let gain=first?LV[L].g:1;const xp=first?L*10+5:5;
+  const isGold=!!question.gold,free=isGold||L===3; // câu khó, rương vàng: sai không bị phạt
+  let gain=first?(isGold?8:LV[L].g):(isGold?2:1);const xp=first?L*10+5:5;
   if(first){s.review=s.review.filter(x=>!(x.k===qk&&x.v===qv));s.combo++;if(s.combo>s.best)s.best=s.combo;if(s.combo%5===0){gain+=3;extra.push(`🔥 Chuỗi ${s.combo} câu đúng ngay! Thưởng thêm 3 💎.`)}}
-  else{s.combo=0;s.missOf[world]++;s.review.push({w:world,k:qk,v:qv,L,due:s.qcount+2});if(s.review.length>30)s.review.shift()}
+  else{if(!free){s.combo=0;s.missOf[world]++}s.review.push({w:world,k:qk,v:qv,L,due:s.qcount+2});if(s.review.length>30)s.review.shift()}
+  // Bậc thang co giãn: đúng ngay liền 3 câu → lên 1 nấc; vấp liền 2 câu → lùi 1 nấc
+  if(stage<5&&!isGold){const a=adj();
+    if(first){a.ok++;a.bad=0;if(a.ok>=3&&a.shift<1){a.shift++;a.ok=0;if(stage<4)extra.push('🚀 Con đang rất phong độ! Rương tới sẽ khó hơn một nấc.')}}
+    else{a.bad++;a.ok=0;if(a.bad>=2&&a.shift>-1){a.shift--;a.bad=0;if(stage<4)extra.push('🌱 Mình khởi động lại chút nhé! Rương tới nhẹ hơn một nấc rồi mình leo tiếp.')}}}
   s.gem+=gain;s.xp+=xp;
   if(!s.missions[s.day]&&s.days[s.day]>=3){s.missions[s.day]=true;s.gem+=5;extra.push('🎯 Xong nhiệm vụ hôm nay! Thưởng 5 💎.')}
   if(!s.badges.includes(world)&&t.attempt>=10&&t.first/t.attempt>=.8){s.badges.push(world);extra.push('🏅 Huy hiệu mới: Bậc thầy «'+names[world]+'»!')}
@@ -354,6 +359,7 @@ function answer(a,btn){
   if(stage===5){s.hpOf[world]=Math.max(0,s.hpOf[world]-1);bossShake=36;burst(target.x,target.y,60);sndHit();
     const hp=s.hpOf[world];lead=hp>0?`💥 Trúng đòn! Boss còn ${'❤️'.repeat(hp)}.`:`💥 Đòn quyết định! Boss «${BOSS[world][1]}» đã bị hạ!`;
     $('next').textContent=hp>0?'⚔️ Đánh tiếp':'🏆 Nhận chiến thắng'}
+  else if(isGold){lead='🌟 Xuất sắc! Con đã mở được Rương vàng!';$('next').textContent='Tiếp tục →';burst(gold.x,gold.y,90);sndBig()}
   else{lead='🎉 '+pick(['Tuyệt vời!','Giỏi quá!','Chính xác!','Rùa Tí tự hào về con!']);$('next').textContent='Tiếp tục →';burst(target.x,target.y);(extra.length?sndBig:sndGood)()}
   $('feedback').textContent=`${lead} ${first?'Đúng ngay lần đầu':'Con đã tự sửa được'} (+${gain} 💎). Nhớ nhé: ${question.h} ${extra.join(' ')}`;
   $('next').classList.remove('hide');$('hint').disabled=true;save();hud();$('next').focus({preventScroll:true})}
@@ -370,12 +376,15 @@ $('submitAns').onclick=submitInput;
 $('ansInput').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();submitInput()}});
 $('hint').onclick=()=>{if(question&&!solved){hinted=true;$('feedback').textContent='💡 '+question.h}};
 $('next').onclick=()=>{
-  if(!solved)return;question=null;
+  if(!solved)return;const wasGold=question&&question.gold;question=null;
+  if(wasGold){gold=null;goldUsed=true;$('quiz').classList.add('hide');$('message').textContent='Rương vàng đã mở! Giờ bơi tiếp tới rương kho báu nhé.';save();hud();return}
   if(stage===5){if(s.hpOf[world]>0){save();hud();openQuiz();return}finishWorld();return}
   stage++;s.stageOf[world]=stage;$('quiz').classList.add('hide');
-  if(stage===5){placeBoss();$('message').textContent=bossMsg();sndBig()}else{placeTarget();$('message').textContent='Kho báu mới đã xuất hiện!'}
+  if(stage===5){gold=null;placeBoss();$('message').textContent=bossMsg();sndBig()}
+  else{placeTarget();$('message').textContent='Kho báu mới đã xuất hiện!';
+    if(stage===3&&!goldUsed&&!gold&&Math.random()<.6){spawnGold();$('message').textContent='Kho báu mới đã xuất hiện! 🌟 Có cả một Rương vàng lấp lánh: thử thách siêu khó, đúng được 8 💎, sai không mất gì. Con muốn thử thì bơi tới, không thì bỏ qua cũng được!'}}
   save();hud()};
-function approach(){if(question||pendingPick||stage>=6||limited())return;const dx=target.x-pos.x,dy=target.y-pos.y,L=Math.hypot(dx,dy);move(dx/Math.max(1,L)*Math.min(90,L),dy/Math.max(1,L)*Math.min(90,L))}
+function approach(){if(question||stage>=6||limited())return;const dx=target.x-pos.x,dy=target.y-pos.y,L=Math.hypot(dx,dy);move(dx/Math.max(1,L)*Math.min(90,L),dy/Math.max(1,L)*Math.min(90,L))}
 $('approach').onclick=approach;
 document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{const [x,y]=b.dataset.d.split(',').map(Number);move(x*45,y*45)});
 window.addEventListener('keydown',e=>{if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;const d={ArrowLeft:[-20,0],ArrowRight:[20,0],ArrowUp:[0,-20],ArrowDown:[0,20]}[e.key];if(d&&view==='play'&&!question&&!pendingPick){e.preventDefault();move(...d)}});
@@ -413,6 +422,7 @@ function draw(){
   ctx.fillStyle='#b6a678';ctx.beginPath();ctx.moveTo(0,340);for(let i=0;i<=800;i+=20)ctx.lineTo(i,340+Math.sin(i/70)*12);ctx.lineTo(800,370);ctx.lineTo(0,370);ctx.fill();
   for(let i=0;i<13;i++){const x=i*65+8;ctx.strokeStyle=['#d38c88','#78bc95','#b7a1d9'][i%3];ctx.lineWidth=7;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x,350);ctx.quadraticCurveTo(x+Math.sin(tick+i)*15,310,x+8,290+i%4*8);ctx.stroke()}
   for(let i=0;i<18;i++){ctx.strokeStyle='#c4f8ff55';ctx.lineWidth=1;ctx.beginPath();ctx.arc((i*93)%800,370-((tick*25+i*43)%370),3+i%5,0,7);ctx.stroke()}
+  if(gold&&stage<5){ctx.save();ctx.translate(gold.x,gold.y+Math.sin(tick*3)*5);ctx.shadowBlur=34;ctx.shadowColor='#fff3a0';ctx.fillStyle='#f2b51d';ctx.fillRect(-24,-17,48,34);ctx.shadowBlur=0;ctx.strokeStyle='#fff6c4';ctx.lineWidth=4;ctx.strokeRect(-24,-17,48,34);ctx.beginPath();ctx.moveTo(-24,-3);ctx.lineTo(24,-3);ctx.stroke();ctx.font='22px serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('🌟',Math.sin(tick*4)*6,-34);ctx.restore()}
   if(stage<5){ctx.save();ctx.translate(target.x,target.y+Math.sin(tick*2)*4);ctx.shadowBlur=22;ctx.shadowColor='#ffdc69';ctx.fillStyle='#a96938';ctx.fillRect(-24,-17,48,34);ctx.shadowBlur=0;ctx.strokeStyle='#ffce68';ctx.lineWidth=4;ctx.strokeRect(-24,-17,48,34);ctx.beginPath();ctx.moveTo(-24,-3);ctx.lineTo(24,-3);ctx.stroke();ctx.fillStyle='#ffdc69';ctx.fillRect(-5,-8,10,12);ctx.restore()}
   else if(stage===5){
     const sh=bossShake>0?Math.sin(bossShake*1.7)*10:0;if(bossShake>0)bossShake--;
