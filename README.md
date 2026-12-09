@@ -6,6 +6,7 @@ Trò chơi luyện Toán lớp 4 (theo nhóm kiến thức sách Kết nối tri
 
 - Câu hỏi tự sinh ngẫu nhiên, có gợi ý, hình minh hoạ (góc, đồng hồ, phân số, biểu đồ).
 - Thưởng nhiều hơn khi đúng ngay lần đầu; dạng bài làm sai sẽ được ôn lại.
+- Nhiều bạn chơi chung một máy được: mỗi bạn chọn tên của mình, có điểm, ngọc và báo cáo riêng.
 - Phụ huynh đặt giới hạn phút học mỗi ngày và xem tiến độ ở tab «Tiến độ».
 - Không cần cài đặt, không thu thập dữ liệu: tiến độ chỉ lưu trên trình duyệt của máy đang chơi.
 

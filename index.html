@@ -21,9 +21,20 @@ nav{margin:20px 0}.layout{display:grid;grid-template-columns:280px 1fr;gap:18px}
 table{width:100%;border-collapse:collapse}td,th{padding:10px;text-align:left;border-bottom:1px solid #28516a}a{color:#a6e8ff}
 #feedback{min-height:40px;color:#ffe6aa;line-height:1.5}#question{font-size:24px}#message{min-height:25px;color:#b6efdb}
 .grid{display:flex;flex-wrap:wrap;gap:10px}.card{background:#153c54;border-radius:12px;padding:10px 12px;min-width:160px;flex:1 1 160px}.card.lock{opacity:.4}
+.picking nav,.picking .stats,.picking .pearls{display:none}
+.players{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin:12px 0 22px}
+.player{background:#153c54;border-radius:16px;padding:12px;display:grid;gap:8px}.player .primary{font-size:22px;padding:16px}
+.player .del{background:transparent;color:#a8cadd;font-size:13px;padding:4px;justify-self:end}
+#avatars button{font-size:26px;padding:8px 12px}#avatars button.on{background:#ffcf68}
+#newName{background:#e9f7f7;color:#12384c;font-size:20px;flex:1;min-width:180px}
 @media(max-width:700px){main{padding:10px}.layout{grid-template-columns:1fr}.map{grid-template-columns:1fr 1fr;max-height:170px}table{font-size:13px}}
 </style></head><body><main>
-<header><div><small>HỌC TOÁN QUA PHIÊU LƯU · KẾT NỐI TRI THỨC</small><h1>🐢 Hành trình đại dương</h1><small>Cùng Rùa Tí tìm 13 viên ngọc tri thức</small></div><button id="sound">🔇 Âm thanh</button></header>
+<header><div><small>HỌC TOÁN QUA PHIÊU LƯU · KẾT NỐI TRI THỨC</small><h1>🐢 Hành trình đại dương</h1><small>Cùng Rùa Tí tìm 13 viên ngọc tri thức</small></div><div class="controls" style="margin:0"><button id="whoBtn">👤 Chọn người chơi</button><button id="sound">🔇 Âm thanh</button></div></header>
+<section id="who" class="panel hide"><h2>👋 Ai đang học hôm nay?</h2><p><small>Mỗi bạn có điểm, ngọc, trang phục và báo cáo riêng. Tên chỉ lưu trên máy này, không gửi đi đâu.</small></p>
+<div id="players" class="players"></div>
+<div id="addBox"><h3>➕ Thêm người chơi mới</h3><div class="controls" style="justify-content:flex-start"><input id="newName" maxlength="20" placeholder="Tên của con" autocomplete="off" aria-label="Tên người chơi mới"><button id="addPlayer" class="primary">Bắt đầu chơi</button></div>
+<p><small>Chọn con vật đại diện:</small></p><div id="avatars" class="controls" style="justify-content:flex-start"></div><p id="whoMsg" style="color:#ffe6aa"></p></div>
+<button id="cancelWho" class="hide">← Quay lại chơi</button></section>
 <nav><button class="primary" id="playTab">🗺️ Phiêu lưu</button><button id="shopTab">🎒 Tủ đồ & Sưu tập</button><button id="parentTab">📊 Tiến độ</button></nav>
 <div class="stats"><span id="xp"></span><span id="gem"></span><span id="combo"></span><span id="mission"></span><span id="streak"></span><span id="time"></span></div>
 <div class="pearls" id="pearls"></div>
@@ -166,23 +177,34 @@ function make(k,d=2,fv){
 /*GEN-END*/
 
 // ---------- Lưu trữ ----------
-const KEY='ocean4v3';
 const iso=d=>d.toLocaleDateString('en-CA');
 const date=()=>iso(new Date());
 const COLORS=['#8bd67c','#e6a5f4','#ffd06c','#79d9ff','#ff8fb1'];
 const SKINS=[{n:'Rùa xanh',c:0},{n:'Rùa tím',c:20},{n:'Rùa vàng',c:20},{n:'Rùa biển',c:20},{n:'Rùa san hô',c:40,pearls:5}];
 const ACCS=[{e:'🎀',n:'Nơ hồng',c:25,x:12,y:-20},{e:'🕶️',n:'Kính râm',c:35,x:26,y:-7},{e:'🎩',n:'Mũ phép',c:50,x:22,y:-24},{e:'👑',n:'Vương miện',c:60,pearls:3,x:22,y:-24},{e:'🌟',n:'Ngôi sao may mắn',c:100,pearls:8,x:-6,y:-34}];
 const initial=()=>({xp:0,gem:0,limit:20,day:date(),seconds:0,days:{},stats:names.map(()=>({attempt:0,first:0,clear:0})),skin:0,owned:[0],acc:[],wear:-1,pearls:names.map(()=>false),badges:[],combo:0,best:0,qcount:0,review:[],missions:{},cur:0,stageOf:names.map(()=>0)});
-function load(){
-  let d=null;try{d=JSON.parse(localStorage.getItem(KEY))}catch{}
-  if(!d){try{const o=JSON.parse(localStorage.getItem('ocean4v2'));if(o&&Array.isArray(o.stats)&&o.stats.length===13)d={xp:o.xp||0,gem:o.gem||0,limit:o.limit||20,days:o.days||{},stats:o.stats,skin:o.skin||0,owned:o.owned||[0],pearls:o.stats.map(x=>x.clear>0)}}catch{}}
+function fix(d){
   const st=Object.assign(initial(),d||{});
   if(!Array.isArray(st.stats)||st.stats.length!==13)st.stats=initial().stats;
   if(!Array.isArray(st.pearls)||st.pearls.length!==13)st.pearls=initial().pearls;
   if(!Array.isArray(st.stageOf)||st.stageOf.length!==13)st.stageOf=initial().stageOf;
   return st}
-let s=load();
-function save(){try{localStorage.setItem(KEY,JSON.stringify(s))}catch{}}
+// Dữ liệu cũ (bản một người chơi v2/v3) — chỉ dùng để chuyển sang người chơi đầu tiên
+function legacy(){
+  let d=null;try{d=JSON.parse(localStorage.getItem('ocean4v3'))}catch{}
+  if(!d){try{const o=JSON.parse(localStorage.getItem('ocean4v2'));if(o&&Array.isArray(o.stats)&&o.stats.length===13)d={xp:o.xp||0,gem:o.gem||0,limit:o.limit||20,days:o.days||{},stats:o.stats,skin:o.skin||0,owned:o.owned||[0],pearls:o.stats.map(x=>x.clear>0)}}catch{}}
+  return d}
+// ---------- Người chơi ----------
+const PKEY='ocean4-players',AVATARS=['🐢','🐬','🐙','🦀','🐠','🐳','🦈','🐡'];
+const pkey=id=>KEY_PREFIX+id,KEY_PREFIX='ocean4v3:';
+let players=null;try{players=JSON.parse(localStorage.getItem(PKEY))}catch{}
+if(!players||!Array.isArray(players.list))players={list:[],current:null};
+function savePlayers(){try{localStorage.setItem(PKEY,JSON.stringify(players))}catch{}}
+if(!players.list.length){const d=legacy();if(d){const id='p'+Date.now().toString(36);players.list.push({id,name:'Người chơi 1',avatar:'🐢'});players.current=id;try{localStorage.setItem(pkey(id),JSON.stringify(fix(d)))}catch{}savePlayers()}}
+let KEY=null,s=fix(null);
+function load(){let d=null;try{d=JSON.parse(localStorage.getItem(KEY))}catch{}return fix(d)}
+function save(){if(!KEY)return;try{localStorage.setItem(KEY,JSON.stringify(s))}catch{}}
+const curPlayer=()=>players.list.find(p=>p.id===players.current);
 function resetDay(){if(s.day!==date()){s.day=date();s.seconds=0}}
 resetDay();
 function streak(){let n=0;const d=new Date();if(!s.days[iso(d)])d.setDate(d.getDate()-1);while(s.days[iso(d)]){n++;d.setDate(d.getDate()-1)}return n}
@@ -322,12 +344,46 @@ function draw(){
   requestAnimationFrame(draw)}
 
 // ---------- Các trang ----------
-function tabs(v){view=v;['play','parent','shop'].forEach(x=>$(x).classList.toggle('hide',x!==v));if(v==='parent')report();if(v==='shop')shop()}
+function tabs(v){view=v;['who','play','parent','shop'].forEach(x=>$(x).classList.toggle('hide',x!==v));document.body.classList.toggle('picking',v==='who');if(v==='parent')report();if(v==='shop')shop();if(v==='who'){chosenAvatar=AVATARS.find(a=>!players.list.some(p=>p.avatar===a))||AVATARS[0];renderPlayers()}}
+let chosenAvatar=AVATARS[0];
+function renderPlayers(){
+  const box=$('players');box.replaceChildren();
+  players.list.forEach(p=>{
+    let d=null;try{d=JSON.parse(localStorage.getItem(pkey(p.id)))}catch{}
+    const card=document.createElement('div');card.className='player';
+    const b=document.createElement('button');b.className='primary';b.textContent=p.avatar+' '+p.name;b.onclick=()=>usePlayer(p.id);
+    const info=document.createElement('small');info.textContent=d?`⭐ ${d.xp||0} XP · 💎 ${d.gem||0} · 🔮 ${(d.pearls||[]).filter(Boolean).length}/13 ngọc`:'Chưa chơi lần nào';
+    const del=document.createElement('button');del.className='del';del.textContent='🗑 Xoá người chơi';
+    del.onclick=()=>{if(!confirm(`Xoá người chơi «${p.name}» cùng toàn bộ điểm, ngọc, trang phục của bạn ấy trên máy này? Không lấy lại được.`))return;
+      try{localStorage.removeItem(pkey(p.id))}catch{}players.list=players.list.filter(x=>x.id!==p.id);
+      if(players.current===p.id){players.current=null;KEY=null;s=fix(null);$('whoBtn').textContent='👤 Chọn người chơi'}savePlayers();renderPlayers()};
+    card.append(b,info,del);box.append(card)});
+  if(!players.list.length)box.textContent='Chưa có người chơi nào. Con nhập tên ở bên dưới để bắt đầu nhé!';
+  $('addBox').classList.toggle('hide',players.list.length>=8);
+  $('cancelWho').classList.toggle('hide',!curPlayer());
+  $('avatars').replaceChildren();
+  AVATARS.forEach(a=>{const b=document.createElement('button');b.textContent=a;b.className=a===chosenAvatar?'on':'';b.setAttribute('aria-label','Chọn '+a);b.onclick=()=>{chosenAvatar=a;renderPlayers()};$('avatars').append(b)})}
+function usePlayer(id){
+  const p=players.list.find(x=>x.id===id);if(!p)return;
+  save();players.current=id;savePlayers();KEY=pkey(id);s=load();resetDay();
+  question=null;parts=[];$('whoBtn').textContent=p.avatar+' '+p.name+' · đổi';
+  tabs('play');start(s.cur||0)}
+function addPlayer(){
+  const name=$('newName').value.replace(/\s+/g,' ').trim().slice(0,20);
+  if(!name){$('whoMsg').textContent='Con nhập tên trước nhé.';$('newName').focus();return}
+  if(players.list.some(p=>p.name.toLowerCase()===name.toLowerCase())){$('whoMsg').textContent='Tên này đã có rồi. Con bấm vào tên của mình ở trên, hoặc chọn tên khác nhé.';return}
+  const id='p'+Date.now().toString(36)+R(100,999);
+  players.list.push({id,name,avatar:chosenAvatar});savePlayers();$('newName').value='';$('whoMsg').textContent='';usePlayer(id)}
+$('addPlayer').onclick=addPlayer;
+$('newName').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addPlayer()}});
+$('whoBtn').onclick=()=>{save();question=null;$('quiz').classList.add('hide');tabs('who')};
+$('cancelWho').onclick=()=>{if(curPlayer())tabs('play')};
 $('playTab').onclick=()=>tabs('play');$('parentTab').onclick=()=>tabs('parent');$('shopTab').onclick=()=>tabs('shop');
 $('sound').onclick=()=>{sound=!sound;$('sound').textContent=sound?'🔊 Âm thanh':'🔇 Âm thanh';sndGood()};
 function report(){
   const a=s.stats.reduce((t,x)=>t+x.attempt,0),b=s.stats.reduce((t,x)=>t+x.first,0);
-  $('summary').textContent=`Đã giải ${a} câu · ${a?Math.round(b/a*100):0}% đúng ngay lần đầu, không gợi ý · ${Object.keys(s.days).length} ngày học · chuỗi ${streak()} ngày liền · chuỗi đúng dài nhất ${s.best} câu · ${s.review.length} dạng bài đang chờ ôn lại · ${s.pearls.filter(Boolean).length}/13 ngọc tri thức`;
+  const p=curPlayer();
+  $('summary').textContent=(p?p.avatar+' '+p.name+': ':'')+`đã giải ${a} câu · ${a?Math.round(b/a*100):0}% đúng ngay lần đầu, không gợi ý · ${Object.keys(s.days).length} ngày học · chuỗi ${streak()} ngày liền · chuỗi đúng dài nhất ${s.best} câu · ${s.review.length} dạng bài đang chờ ôn lại · ${s.pearls.filter(Boolean).length}/13 ngọc tri thức`;
   $('limit').value=s.limit;$('report').replaceChildren();
   s.stats.forEach((x,i)=>{const tr=document.createElement('tr');[names[i],x.attempt?Math.round(x.first/x.attempt*100)+'%':'—',x.attempt,x.clear,s.badges.includes(i)?'🏅':''].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.append(td)});$('report').append(tr)})}
 $('limit').onchange=e=>{s.limit=+e.target.value;save();hud()};
@@ -349,7 +405,7 @@ function shop(){
     c.textContent=(s.badges.includes(i)?'🏅 Bậc thầy ':'🔒 ')+n+(s.badges.includes(i)?'':` (${t.attempt}/10 câu, ${t.attempt?Math.round(t.first/t.attempt*100):0}% đúng ngay)`);$('badges').append(c)})}
 $('export').onclick=()=>{
   const data='﻿Chủ đề,Đã luyện,Đúng lần đầu,Vượt vùng,Huy hiệu\n'+s.stats.map((x,i)=>[names[i],x.attempt,x.first,x.clear,s.badges.includes(i)?'Có':''].join(',')).join('\n');
-  const u=URL.createObjectURL(new Blob([data],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=u;a.download='tien-do-toan4.csv';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)};
+  const u=URL.createObjectURL(new Blob([data],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=u;a.download='tien-do-toan4-'+((curPlayer()||{}).name||'').replace(/[^\p{L}\p{N}]+/gu,'-')+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)};
 setInterval(()=>{
   resetDay();
   if(view==='play'&&!document.hidden&&s.seconds<s.limit*60){
@@ -357,6 +413,6 @@ setInterval(()=>{
     $('time').textContent='⏱ '+Math.floor(s.seconds/60)+'/'+s.limit+' phút';
     if(s.seconds===s.limit*60){if(question&&!solved)$('message').textContent='Đã hết giờ học hôm nay. Con làm nốt câu này rồi nghỉ ngơi nhé!';else limited()}}},1000);
 window.addEventListener('pagehide',save);
-start(s.cur||0);
+if(curPlayer())usePlayer(players.current);else tabs('who');
 draw();
 </script></body></html>
